@@ -48,7 +48,7 @@ import kotlinx.coroutines.withContext
  * Implements the eSpeak engine as a [TextToSpeechService].
  */
 @SuppressLint("NewApi")
-class TtsService : TextToSpeechService() {
+open class TtsService : TextToSpeechService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var engine: SpeechSynthesis? = null
@@ -56,7 +56,7 @@ class TtsService : TextToSpeechService() {
 
     private var allVoices: List<Voice> = emptyList()
     private val availableVoices = HashMap<String, Voice>()
-    private var matchingVoice: Voice? = null
+    protected var matchingVoice: Voice? = null
 
     private var preferences: SharedPreferences? = null
 
@@ -68,7 +68,7 @@ class TtsService : TextToSpeechService() {
         }
 
     override fun onCreate() {
-        storageContext = EspeakApp.getStorageContext()
+        storageContext = EspeakApp.getStorageContext() ?: this
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             storageContext?.moveSharedPreferencesFrom(this, "$packageName" + "_preferences")
         }
@@ -78,13 +78,13 @@ class TtsService : TextToSpeechService() {
         // Voice data extraction is moved off the main thread. Until it
         // completes, synthesis requests fall back to on-demand initialization
         // (which is a no-op while the base resources are missing).
+        val ctx = storageContext ?: return
         scope.launch {
-            val needExtract = storageContext?.let {
-                !VoiceDataInstaller.hasBaseResources(it) || VoiceDataInstaller.canUpgradeResources(it)
-            } ?: false
+            val needExtract =
+                !VoiceDataInstaller.hasBaseResources(ctx) || VoiceDataInstaller.canUpgradeResources(ctx)
             if (needExtract) {
                 withContext(Dispatchers.IO) {
-                    VoiceDataInstaller.extractVoiceData(storageContext)
+                    VoiceDataInstaller.extractVoiceData(ctx)
                 }
             }
             initializeTtsEngine()
@@ -103,7 +103,8 @@ class TtsService : TextToSpeechService() {
      */
     private fun initializeTtsEngine() {
         engine?.stop()
-        engine = SpeechSynthesis(storageContext, mSynthCallback)
+        val ctx = storageContext ?: return
+        engine = SpeechSynthesis(ctx, mSynthCallback)
         matchingVoice = null
         val voices = engine?.getAvailableVoices() ?: emptyList()
         synchronized(availableVoices) {
@@ -120,14 +121,15 @@ class TtsService : TextToSpeechService() {
             return arrayOf("eng", "GBR", "")
         }
         return arrayOf(
-            voice.locale.iso3Language,
-            voice.locale.iso3Country,
+            voice.locale.getISO3Language(),
+            voice.locale.getISO3Country(),
             voice.locale.variant,
         )
     }
 
     private fun findVoice(language: String, country: String, variant: String): VoiceMatch {
-        if (!VoiceDataInstaller.hasBaseResources(storageContext)) {
+        val ctx = storageContext ?: return VoiceMatch(null, TextToSpeech.LANG_MISSING_DATA)
+        if (!VoiceDataInstaller.hasBaseResources(ctx)) {
             return VoiceMatch(null, TextToSpeech.LANG_MISSING_DATA)
         }
 
@@ -229,7 +231,7 @@ class TtsService : TextToSpeechService() {
             for (voice in availableVoices.values) {
                 val quality = android.speech.tts.Voice.QUALITY_NORMAL
                 val latency = android.speech.tts.Voice.LATENCY_VERY_LOW
-                val locale = Locale(voice.locale.iso3Language, voice.locale.iso3Country, voice.locale.variant)
+                val locale = Locale(voice.locale.getISO3Language(), voice.locale.getISO3Country(), voice.locale.variant)
                 val features = onGetFeaturesForLanguage(locale.language, locale.country, locale.variant)
                 voices.add(android.speech.tts.Voice(voice.name, voice.locale, quality, latency, false, features))
             }
@@ -355,14 +357,15 @@ class TtsService : TextToSpeechService() {
         synchronized(availableVoices) {
             availableVoices.clear()
             var voices: List<Voice> = allVoices
-            if (preferences != null) {
-                voices = LanguageSettings.filterVoices(allVoices, preferences)
+            val prefs = preferences
+            if (prefs != null) {
+                voices = LanguageSettings.filterVoices(allVoices, prefs)
             }
             for (voice in voices) {
                 availableVoices[voice.name] = voice
             }
             if (DEBUG) {
-                val selected = LanguageSettings.getSelectedLanguages(preferences)
+                val selected = prefs?.let { LanguageSettings.getSelectedLanguages(it) }
                 Log.i(TAG, "Rebuilt voices: selected=" + (selected?.size ?: "ALL") +
                         ", exposed=" + availableVoices.size)
             }
@@ -405,7 +408,7 @@ class TtsService : TextToSpeechService() {
 
     companion object {
         private const val TAG = "TtsService"
-        private const val DEBUG = BuildConfig.DEBUG
+        private val DEBUG = BuildConfig.DEBUG
         private var storageContext: Context? = null
     }
 }

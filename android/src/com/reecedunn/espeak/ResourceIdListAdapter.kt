@@ -35,7 +35,7 @@ class ResourceIdListAdapter(
             android.R.layout.simple_list_item_1, parent, false
         )
         val text = view.findViewById<TextView>(android.R.id.text1)
-        text.text = getItem(position)
+        text.text = getItem(position).toString()
         return view
     }
 

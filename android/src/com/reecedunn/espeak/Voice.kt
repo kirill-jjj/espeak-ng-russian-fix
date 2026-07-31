@@ -40,11 +40,11 @@ data class Voice(
      *         [TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE].
      */
     fun match(query: Locale): Int {
-        if (locale.iso3Language != query.iso3Language) {
+        if (locale.getISO3Language() != query.getISO3Language()) {
             return TextToSpeech.LANG_NOT_SUPPORTED
         }
         return try {
-            if (locale.iso3Country != query.iso3Country) {
+            if (locale.getISO3Country() != query.getISO3Country()) {
                 TextToSpeech.LANG_AVAILABLE
             } else if (locale.variant != query.variant) {
                 TextToSpeech.LANG_COUNTRY_AVAILABLE
@@ -57,10 +57,10 @@ data class Voice(
     }
 
     override fun toString(): String = buildString {
-        append(locale.iso3Language)
-        if (locale.iso3Country.isNotEmpty()) {
+        append(locale.getISO3Language())
+        if (locale.getISO3Country().isNotEmpty()) {
             append('-')
-            append(locale.iso3Country)
+            append(locale.getISO3Country())
         }
         if (locale.variant.isNotEmpty()) {
             append('-')

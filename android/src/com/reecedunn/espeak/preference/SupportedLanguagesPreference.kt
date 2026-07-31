@@ -22,6 +22,7 @@ import android.os.Bundle
 import android.preference.MultiSelectListPreference
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ListView

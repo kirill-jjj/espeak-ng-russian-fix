@@ -23,19 +23,23 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
-import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class DownloadVoiceData : Activity() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.download_voice_data)
         val storageContext: Context? = EspeakApp.getStorageContext()
 
-        lifecycleScope.launch {
+        scope.launch {
             val result = withContext(Dispatchers.IO) {
                 if (storageContext != null && VoiceDataInstaller.extractVoiceData(storageContext)) {
                     RESULT_OK
@@ -54,6 +58,11 @@ class DownloadVoiceData : Activity() {
 
         findViewById<android.view.View>(R.id.installing_voice_data)
             .sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        scope.cancel()
     }
 
     companion object {

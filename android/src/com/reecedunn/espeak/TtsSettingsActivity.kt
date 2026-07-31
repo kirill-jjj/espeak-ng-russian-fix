@@ -54,15 +54,15 @@ class TtsSettingsActivity : PreferenceActivity() {
         }
         // Migrate old eyes-free settings to the new settings:
 
-        storageContext = EspeakApp.getStorageContext()
+        storageContext = EspeakApp.getStorageContext() ?: applicationContext
         val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(storageContext)
         val editor = prefs.edit()
 
         var pitch = prefs.getString(VoiceSettings.PREF_PITCH, null)
         if (pitch == null) {
             // Try the old eyes-free setting:
-            pitch = prefs.getString(VoiceSettings.PREF_DEFAULT_PITCH, "100")
-            val pitchValue = pitch.toInt() / 2
+            val oldPitch = prefs.getString(VoiceSettings.PREF_DEFAULT_PITCH, "100") ?: "100"
+            val pitchValue = oldPitch.toInt() / 2
             editor.putString(VoiceSettings.PREF_PITCH, pitchValue.toString())
         }
 
@@ -73,8 +73,8 @@ class TtsSettingsActivity : PreferenceActivity() {
             val defaultValue = engine.rate.defaultValue
             val maxValue = engine.rate.maxValue
 
-            rate = prefs.getString(VoiceSettings.PREF_DEFAULT_RATE, "100")
-            var rateValue = (rate.toInt() / 100) * defaultValue
+            val oldRate = prefs.getString(VoiceSettings.PREF_DEFAULT_RATE, "100") ?: "100"
+            var rateValue = (oldRate.toInt() / 100) * defaultValue
             if (rateValue < defaultValue) rateValue = defaultValue
             if (rateValue > maxValue) rateValue = maxValue
             editor.putString(VoiceSettings.PREF_RATE, rateValue.toString())
@@ -103,12 +103,13 @@ class TtsSettingsActivity : PreferenceActivity() {
         }
     }
 
-    class PrefsEspeakFragment : PreferenceFragment() {
+    inner class PrefsEspeakFragment : PreferenceFragment() {
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
 
             addPreferencesFromResource(R.xml.preferences)
-            createPreferences(activity, preferenceScreen)
+            val act = activity ?: return
+            createPreferences(act, preferenceScreen)
         }
     }
 
@@ -277,7 +278,7 @@ class TtsSettingsActivity : PreferenceActivity() {
     }
 
     private fun ensureLangInfoLoaded() {
-        if (sLangInfo.isNotEmpty() || storageContext == null) return
+        if (sLangInfo.isNotEmpty()) return
         val root = File(CheckVoiceData.getDataPath(storageContext), "lang")
         if (!root.exists()) return
         val stack = Stack<File>()
@@ -393,8 +394,12 @@ class TtsSettingsActivity : PreferenceActivity() {
     }
 
     companion object {
-        private var storageContext: Context? = null
+        private var storageContext: Context = contextPlaceholder()
         private const val TAG = "TtsSettingsActivity"
         private val sLangInfo = HashMap<String, LangInfo>()
+
+        private fun contextPlaceholder(): Context = throw IllegalStateException(
+            "TtsSettingsActivity.storageContext must be initialized in onCreate",
+        )
     }
 }

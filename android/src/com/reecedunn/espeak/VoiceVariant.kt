@@ -51,7 +51,7 @@ class VoiceVariant private constructor(
         val ret = when (gender) {
             SpeechSynthesis.GENDER_MALE -> MALE
             SpeechSynthesis.GENDER_FEMALE -> FEMALE
-            else -> variant
+            else -> variant ?: ""
         }
         return when (age) {
             SpeechSynthesis.AGE_YOUNG -> "$ret-young"

@@ -91,11 +91,11 @@ class SpeechSynthesis(
                         ?: throw IllegalArgumentException("Locale not supported.")
                 }
 
-                if (locale.iso3Language.isEmpty()) {
+                if (locale.getISO3Language().isEmpty()) {
                     throw IllegalArgumentException("Language '${locale.language}' not supported.")
                 }
 
-                if (locale.iso3Country.isEmpty() && locale.country.isNotEmpty()) {
+                if (locale.getISO3Country().isEmpty() && locale.country.isNotEmpty()) {
                     throw IllegalArgumentException("Country '${locale.country}' not supported.")
                 }
 

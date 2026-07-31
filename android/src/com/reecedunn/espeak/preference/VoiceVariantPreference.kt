@@ -55,7 +55,9 @@ class VoiceVariantPreference @JvmOverloads constructor(
     }
 
     private class VariantData(val name: Int, val arg: Any?, val variant: VoiceVariant) {
-        constructor(name: Int, variant: String) : this(name, null, variant)
+        constructor(name: Int, variant: String) : this(
+            name, null, VoiceVariant.parse(variant) ?: VoiceVariant.male()
+        )
         constructor(name: Int, arg: Any, variant: String) : this(
             name, arg, VoiceVariant.parse(variant) ?: VoiceVariant.male()
         )
@@ -70,9 +72,10 @@ class VoiceVariantPreference @JvmOverloads constructor(
         context: Activity,
         resources: Array<VariantData>,
     ) : ArrayAdapter<VariantData>(context, android.R.layout.simple_list_item_1, resources) {
+        private val activity: Activity = context
 
         override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-            val view = convertView ?: context.layoutInflater.inflate(
+            val view = convertView ?: activity.layoutInflater.inflate(
                 android.R.layout.simple_list_item_1, parent, false
             )
             val text = view.findViewById<TextView>(android.R.id.text1)
