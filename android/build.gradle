@@ -5,6 +5,7 @@ buildscript {
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.3.0'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20'
     }
 }
 plugins {
@@ -13,6 +14,7 @@ plugins {
 
 import org.gradle.crypto.checksum.Checksum
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
 
 repositories {
     google()
@@ -21,6 +23,8 @@ repositories {
 
 
 dependencies {
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.20'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'org.hamcrest:hamcrest:2.2'
     androidTestImplementation 'org.hamcrest:hamcrest-core:2.2'
@@ -64,12 +68,22 @@ android {
         main {
             manifest.srcFile('AndroidManifest.xml')
             java.srcDirs = ['src']
+            kotlin.srcDirs = ['src']
             res.srcDirs = ['res']
         }
         androidTest {
             java.srcDirs = ['eSpeakTests/src']
+            kotlin.srcDirs = ['eSpeakTests/src']
             res.srcDirs = ['eSpeakTests/res']
         }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
     }
 
     lint {
